@@ -1,8 +1,19 @@
-# cleanup job: works, but is far from production quality. Improve it.
-FROM python:3.12
 
-COPY . /app
+FROM python:3.12-slim
+
 WORKDIR /app
-RUN pip install -r requirements.txt
 
-CMD python -m app.main
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir -r requirements.txt
+
+RUN groupadd --system app && useradd --system --gid app app
+
+COPY --chown=app:app app/ ./app/
+
+USER app
+
+CMD ["python", "-m", "app.main"]

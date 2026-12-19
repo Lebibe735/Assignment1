@@ -1,12 +1,25 @@
-# web: works, but is far from production quality. Improve it.
-# Hint: does the final image need Node.js at all? (see nginx.conf in this folder)
-FROM node:20
+
+# Stage 1: Build the React application
+FROM node:20-alpine AS builder
 
 WORKDIR /app
+
+COPY package*.json ./
+
+RUN npm ci
+
 COPY . .
-RUN npm install
-RUN npm install -g serve
+
 RUN npm run build
 
+
+# Stage 2: Serve the application with Nginx
+FROM nginx:1.27-alpine
+
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+
+COPY --from=builder /app/dist /usr/share/nginx/html
+
 EXPOSE 80
-CMD serve -s dist -l 80
+
+CMD ["nginx", "-g", "daemon off;"]
