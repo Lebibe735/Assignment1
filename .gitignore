@@ -1,0 +1,24 @@
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Local environment variables
+.env
+
+# Secret files
+secrets/*
+!secrets/README.md
+!secrets/*.ps1
+
+# Python generated files
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node dependencies
+node_modules/
+
+# IDE files
+.vscode/
