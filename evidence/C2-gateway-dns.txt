@@ -32,3 +32,32 @@ Conclusion:
 The gateway resolves the redirect service through Docker DNS.
 Four replica IP addresses were returned, confirming service discovery.
 The gateway uses the service name instead of a fixed IP address.
+
+3. Dynamic DNS and scaling verification
+
+After scaling redirect from 4 to 6 replicas:
+
+Command:
+docker compose exec gateway nginx -T
+
+Verified:
+resolver 127.0.0.11 valid=10s ipv6=off;
+set $redirect http://redirect:8000;
+
+Nginx configuration test:
+syntax is ok
+test is successful
+
+Gateway status:
+Gateway remained Up 21 hours before and after scaling.
+It was not restarted.
+
+Load test:
+All 6 redirect replicas received HTTP 302 requests
+through the gateway during the 30-second test.
+
+Note:
+getent hosts redirect returned one IP in this check.
+The load test confirmed that all six replicas served requests.
+
+After testing, redirect was restored to 4 replicas.

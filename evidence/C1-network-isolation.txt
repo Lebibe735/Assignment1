@@ -25,3 +25,12 @@ Database services are isolated using dedicated Docker networks.
 The web and redirect services cannot directly access database services
 outside their assigned networks.
 Internal API routes are not exposed through the gateway.
+
+Test: redirect -> redis:6379
+Command:
+docker compose exec redirect python -c "import socket; s=socket.create_connection(('redis',6379),timeout=3); print('PASS: redirect can reach redis'); s.close()"
+
+Result:
+PASS: redirect can reach redis
+
+Status: PASS - redirect can reach Redis.

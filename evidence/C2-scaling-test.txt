@@ -22,3 +22,58 @@ Conclusion:
 The redirect service supports horizontal scaling.
 The gateway discovers replicas dynamically through
 Docker DNS instead of relying on fixed IP addresses.
+
+C2 - Load test before scaling
+Command:
+python tools/loadgen.py --url http://localhost:20735 --seconds 30
+
+Initial replicas: 4
+Duration: 30 seconds
+Workers: 10
+Total requests: 17802
+Successful responses: 17802 (HTTP 302)
+Throughput: 593 requests/second
+p50: 13 ms
+p95: 33 ms
+
+All four redirect replicas served requests.
+Status: PASS
+
+AFTER SCALING: 6 REDIRECT REPLICAS
+
+Command:
+python tools/loadgen.py --url http://localhost:20735 --seconds 30
+
+Duration: 30 seconds
+Workers: 10
+Requests: 16,739
+Requests per second: 558
+P50 latency: 15 ms
+P95 latency: 38 ms
+Status codes: 16,739 x HTTP 302
+
+Served by:
+redirect/2e434716f38a: 2853
+redirect/8b9e3861911f: 2817
+redirect/fa6e697ddeb5: 2784
+redirect/3d227bce5b93: 2775
+redirect/22878d01dcdc: 2758
+redirect/186cb2a98c65: 2752
+
+Result: PASS - all 6 redirect replicas served requests.
+
+Gateway DNS configuration verification:
+
+resolver 127.0.0.11 valid=10s ipv6=off;
+set $redirect http://redirect:8000;
+proxy_pass $redirect;
+
+Nginx configuration test:
+syntax is ok
+test is successful
+
+Gateway remained running during scaling.
+All 6 redirect replicas received HTTP requests through the gateway.
+
+Note: getent hosts redirect returned one IP in this check.
+The 30-second load test confirmed that all six replicas served requests.
