@@ -1,0 +1,23 @@
+
+PART C3 – BACKLOG AFTER WORKER RESTART
+Date: 20 December 2026
+
+Command:
+Invoke-RestMethod http://localhost:20735/api/stats/_info | Format-List
+
+Results:
+service: analytics
+clicks_stored: 327
+database: ok
+redis: ok
+stream_length: 327
+backlog: 0
+
+Processing time:
+Approximately 29.55 seconds to clear the backlog.
+
+Result: PASS
+
+Conclusion:
+After restarting the analytics worker, all pending click
+events were processed successfully. The backlog returned to zero.

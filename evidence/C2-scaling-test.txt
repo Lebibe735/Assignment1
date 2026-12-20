@@ -1,0 +1,24 @@
+
+PART C2 – REDIRECT SCALING TEST
+Date: 20 December 2026
+
+Scaling command:
+docker compose up -d --scale redirect=6
+
+Test results:
+- Initial replicas: 4
+- Scaled replicas: 6
+- Gateway DNS discovery: 6 redirect IP addresses
+- HTTP requests sent: 12
+- Successful HTTP responses: 12 (302 Found)
+
+Result: PASS
+
+After testing:
+The redirect service was restored to its configured
+default of 4 replicas.
+
+Conclusion:
+The redirect service supports horizontal scaling.
+The gateway discovers replicas dynamically through
+Docker DNS instead of relying on fixed IP addresses.

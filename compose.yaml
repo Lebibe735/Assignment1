@@ -1,0 +1,346 @@
+
+name: ${PROJECT}
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  links-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${LINKS_DB_NAME}
+      POSTGRES_USER: ${LINKS_DB_USER}
+      POSTGRES_PASSWORD_FILE: /run/secrets/links_db_password
+    secrets:
+      - links_db_password
+    volumes:
+      - links-db-data:/var/lib/postgresql/data
+    networks:
+      - links-db-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    logging: *default-logging
+
+  analytics-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${ANALYTICS_DB_NAME}
+      POSTGRES_USER: ${ANALYTICS_DB_USER}
+      POSTGRES_PASSWORD_FILE: /run/secrets/analytics_db_password
+    secrets:
+      - analytics_db_password
+    volumes:
+      - analytics-db-data:/var/lib/postgresql/data
+    networks:
+      - analytics-db-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    logging: *default-logging
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    volumes:
+      - redis-data:/data
+    networks:
+      - redirect-redis
+      - analytics-redis
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+    logging: *default-logging
+
+  links:
+    image: snip-links:${TAG:-dev}
+    build:
+      context: ./services/links
+      dockerfile: Dockerfile
+    environment:
+      DB_HOST: links-db
+      DB_PORT: 5432
+      DB_NAME: ${LINKS_DB_NAME}
+      DB_USER: ${LINKS_DB_USER}
+      DB_PASSWORD_FILE: /run/secrets/links_db_password
+      CODE_LENGTH: ${CODE_LENGTH}
+      DEFAULT_EXPIRY_DAYS: ${DEFAULT_EXPIRY_DAYS}
+      LOG_LEVEL: ${LOG_LEVEL}
+      APP_VERSION: ${APP_VERSION}
+    secrets:
+      - links_db_password
+    networks:
+      - gateway-links
+      - links-db-net
+      - redirect-links
+      - cleanup-links
+    depends_on:
+      links-db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+    logging: *default-logging
+
+  analytics:
+    image: snip-analytics:${TAG:-dev}
+    build:
+      context: ./services/analytics
+      dockerfile: Dockerfile
+    environment:
+      DB_HOST: analytics-db
+      DB_PORT: 5432
+      DB_NAME: ${ANALYTICS_DB_NAME}
+      DB_USER: ${ANALYTICS_DB_USER}
+      DB_PASSWORD_FILE: /run/secrets/analytics_db_password
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      STREAM_NAME: ${STREAM_NAME}
+      GROUP_NAME: ${GROUP_NAME}
+      LOG_LEVEL: ${LOG_LEVEL}
+      APP_VERSION: ${APP_VERSION}
+    secrets:
+      - analytics_db_password
+    networks:
+      - gateway-analytics
+      - analytics-db-net
+      - analytics-redis
+      - cleanup-analytics
+    depends_on:
+      analytics-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+    logging: *default-logging
+
+  analytics-worker:
+    image: snip-analytics-worker:${TAG:-dev}
+    build:
+      context: ./services/analytics-worker
+      dockerfile: Dockerfile
+    environment:
+      DB_HOST: analytics-db
+      DB_PORT: 5432
+      DB_NAME: ${ANALYTICS_DB_NAME}
+      DB_USER: ${ANALYTICS_DB_USER}
+      DB_PASSWORD_FILE: /run/secrets/analytics_db_password
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      STREAM_NAME: ${STREAM_NAME}
+      GROUP_NAME: ${GROUP_NAME}
+      BATCH_SIZE: ${BATCH_SIZE}
+      PROCESSING_DELAY_MS: ${PROCESSING_DELAY_MS}
+      CLAIM_IDLE_MS: ${CLAIM_IDLE_MS}
+      PORT: "8001"
+      LOG_LEVEL: ${LOG_LEVEL}
+      APP_VERSION: ${APP_VERSION}
+    secrets:
+      - analytics_db_password
+    networks:
+      - analytics-db-net
+      - analytics-redis
+    depends_on:
+      analytics-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    deploy:
+      replicas: ${WORKER_REPLICAS}
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/healthz', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+    logging: *default-logging
+
+  redirect:
+    image: snip-redirect:${TAG:-dev}
+    build:
+      context: ./services/redirect
+      dockerfile: Dockerfile
+    environment:
+      LINKS_URL: http://links:8000
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      CACHE_TTL_SECONDS: ${CACHE_TTL}
+      STREAM_NAME: ${STREAM_NAME}
+      STREAM_MAXLEN: ${STREAM_MAXLEN}
+      LOG_LEVEL: ${LOG_LEVEL}
+      APP_VERSION: ${APP_VERSION}
+    networks:
+      - gateway-redirect
+      - redirect-links
+      - redirect-redis
+    depends_on:
+      links:
+        condition: service_healthy
+    deploy:
+      replicas: ${REDIRECT_REPLICAS}
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+    logging: *default-logging
+
+  cleanup:
+    image: snip-cleanup:${TAG:-dev}
+    build:
+      context: ./services/cleanup
+      dockerfile: Dockerfile
+    environment:
+      LINKS_URL: http://links:8000
+      ANALYTICS_URL: http://analytics:8000
+      RETENTION_DAYS: ${RETENTION_DAYS}
+      LOG_LEVEL: ${LOG_LEVEL}
+      APP_VERSION: ${APP_VERSION}
+    networks:
+      - cleanup-links
+      - cleanup-analytics
+    depends_on:
+      links:
+        condition: service_healthy
+      analytics:
+        condition: service_healthy
+    profiles:
+      - maintenance
+    restart: "no"
+    logging: *default-logging
+
+  gateway:
+    image: snip-gateway:${TAG:-dev}
+    build:
+      context: ./services/gateway
+      dockerfile: Dockerfile
+    environment:
+      DNS_RESOLVER: 127.0.0.11
+      WEB_UPSTREAM: web:8080
+      LINKS_UPSTREAM: links:8000
+      REDIRECT_UPSTREAM: redirect:8000
+      ANALYTICS_UPSTREAM: analytics:8000
+      LOG_LEVEL: ${LOG_LEVEL}
+      APP_VERSION: ${APP_VERSION}
+    ports:
+      - "${APP_PORT}:8080"
+    networks:
+      - gateway-web
+      - gateway-links
+      - gateway-redirect
+      - gateway-analytics
+      - gateway-ingress
+    depends_on:
+      web:
+        condition: service_healthy
+      links:
+        condition: service_healthy
+      redirect:
+        condition: service_healthy
+      analytics:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    logging: *default-logging
+
+  web:
+    image: snip-web:${TAG:-dev}
+    build:
+      context: ./services/web
+      dockerfile: Dockerfile
+    networks:
+      - gateway-web
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    logging: *default-logging
+
+networks:
+  gateway-web:
+    internal: true
+  gateway-links:
+    internal: true
+  gateway-redirect:
+    internal: true
+  gateway-analytics:
+    internal: true
+  links-db-net:
+    internal: true
+  redirect-links:
+    internal: true
+  redirect-redis:
+    internal: true
+  analytics-db-net:
+    internal: true
+  analytics-redis:
+    internal: true
+  cleanup-links:
+    internal: true
+  cleanup-analytics:
+    internal: true
+  gateway-ingress:
+    driver: bridge
+
+volumes:
+  links-db-data:
+  analytics-db-data:
+  redis-data:
+
+secrets:
+  links_db_password:
+    file: ./secrets/links_db_password.txt
+  analytics_db_password:
+    file: ./secrets/analytics_db_password.txt

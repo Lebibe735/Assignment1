@@ -1,0 +1,23 @@
+
+PART C3 – BACKLOG BEFORE WORKER RESTART
+Date: 20 December 2026
+
+Test procedure:
+1. Stop the analytics worker.
+2. Send 300 HTTP requests to the redirect service.
+3. Check analytics statistics while the worker is stopped.
+
+Command used to stop the worker:
+docker compose stop analytics-worker
+
+Observed results:
+clicks_stored: 27
+stream_length: 327
+backlog: 300
+
+Result: PASS
+
+Conclusion:
+The redirect service continued accepting requests while
+the analytics worker was stopped. The 300 click events
+remained in Redis Stream waiting for processing.

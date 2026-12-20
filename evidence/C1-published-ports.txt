@@ -1,0 +1,26 @@
+
+PART C1 – PUBLISHED PORTS VERIFICATION
+Date: 20 December 2026
+
+Command:
+docker compose ps
+
+Result: PASS
+
+Only the gateway service publishes a host port:
+0.0.0.0:20735 -> 8080/tcp
+[::]:20735 -> 8080/tcp
+
+All other services have container-only ports:
+- analytics: 8000/tcp
+- analytics-db: 5432/tcp
+- analytics-worker: no published port
+- links: 8000/tcp
+- links-db: 5432/tcp
+- redirect: 8000/tcp (4 replicas)
+- redis: 6379/tcp
+- web: 8080/tcp
+
+Conclusion:
+Only the gateway is accessible through a published host port.
+All other services remain accessible through their Docker networks.

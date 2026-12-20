@@ -1,0 +1,24 @@
+
+PART C5 – LINK AFTER CLEANUP
+Date: 20 December 2026
+
+Command:
+curl.exe -i http://localhost:20735/r/7brymz
+
+HTTP response:
+404 Not Found
+
+Explanation:
+The link 7brymz had previously expired and returned
+HTTP 410 Gone.
+
+The cleanup service subsequently deleted the expired
+link from the links database.
+
+After deletion, requesting the same short link returns
+HTTP 404 Not Found because the record no longer exists.
+
+Result: PASS
+
+Conclusion:
+The expired link was successfully removed by the cleanup service.

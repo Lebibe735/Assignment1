@@ -1,0 +1,21 @@
+
+PART C4 – REDIS PERSISTENCE CONFIGURATION
+Date: 20 December 2026
+
+Command:
+docker compose exec redis redis-cli INFO persistence
+
+Results:
+aof_enabled: 1
+aof_last_write_status: ok
+aof_pending_bio_fsync: 0
+aof_delayed_fsync: 0
+rdb_last_bgsave_status: ok
+
+Result: PASS
+
+Conclusion:
+Redis Append Only File (AOF) persistence is enabled.
+The latest AOF write completed successfully.
+This configuration helps preserve queued click events
+when the Redis container restarts.

@@ -1,0 +1,22 @@
+
+PART C2 – REDIRECT REPLICA VERIFICATION
+Date: 20 December 2026
+
+Command:
+docker compose ps redirect
+
+Expected replicas: 4
+Actual replicas: 4
+
+Container status:
+redirect-1: Up (healthy)
+redirect-2: Up (healthy)
+redirect-3: Up (healthy)
+redirect-4: Up (healthy)
+
+Result: PASS
+
+Conclusion:
+The redirect service starts with four replicas according to
+the individual project parameters.
+All four replicas are healthy.

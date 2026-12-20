@@ -1,0 +1,41 @@
+
+PART A – NON-ROOT CONTAINER VERIFICATION
+Date: 20 December 2026
+
+1. Analytics
+Command: docker compose exec analytics id
+uid=10001(app) gid=10001(app) groups=10001(app)
+Result: PASS
+
+2. Analytics Worker
+Command: docker compose exec analytics-worker id
+uid=10001(app) gid=10001(app) groups=10001(app)
+Result: PASS
+
+3. Links
+Command: docker compose exec links id
+uid=10001(app) gid=10001(app) groups=10001(app)
+Result: PASS
+
+4. Redirect
+Command: docker compose exec redirect id
+uid=10001(app) gid=10001(app) groups=10001(app)
+Result: PASS
+
+5. Gateway
+Command: docker compose exec gateway id
+uid=101(nginx) gid=101(nginx) groups=101(nginx)
+Result: PASS
+
+6. Web
+Command: docker compose exec web id
+uid=101(nginx) gid=101(nginx) groups=101(nginx)
+Result: PASS
+
+7. Cleanup
+Command: docker run --rm --entrypoint id snip-cleanup:dev
+uid=10001(app) gid=10001(app) groups=10001(app)
+Result: PASS
+
+Conclusion:
+All seven application images run as non-root users.

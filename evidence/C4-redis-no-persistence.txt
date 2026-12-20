@@ -1,0 +1,33 @@
+
+PART C4 – REDIS WITHOUT PERSISTENCE
+Date: 20 December 2026
+
+Test configuration:
+A temporary Redis container was started with:
+--save ""
+--appendonly no
+
+Container:
+redis-no-persistence-test
+
+Verification:
+aof_enabled: 0
+rdb_saves: 0
+
+Test procedure:
+1. Store a test key named persistence_test.
+2. Restart the temporary Redis container.
+3. Attempt to retrieve the key.
+4. Check whether the key exists.
+
+Result:
+The test key was no longer available after restart.
+EXISTS returned 0.
+
+Result: PASS
+
+Conclusion:
+Without persistence, Redis loses the tested data after restart.
+This demonstrates why AOF persistence is enabled in the main
+Snip Redis service, especially because Redis stores queued
+analytics click events.

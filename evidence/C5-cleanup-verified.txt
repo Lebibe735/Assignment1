@@ -1,0 +1,22 @@
+
+PART C5 – CLEANUP SERVICE VERIFICATION
+Date: 20 December 2026
+
+Command:
+docker compose run --rm cleanup
+
+Output:
+cleanup INFO expired links deleted: 1;
+raw clicks older than 28 days deleted: 0
+
+Database verification:
+The expired link 7brymz was removed.
+The links database contained 4 remaining links.
+
+Result: PASS
+
+Conclusion:
+The cleanup service successfully deleted one expired link.
+It also checked analytics data and deleted no old click records.
+The cleanup service communicates with the links and analytics
+APIs without requiring direct database credentials.

@@ -42,8 +42,8 @@ Three rules of the design matter for deployment:
 
 | Service | Folder | Kind | Port | Talks to |
 |---|---|---|---|---|
-| gateway | services/gateway | nginx reverse proxy | 80 | web, links, redirect, analytics |
-| web | services/web | React app, static files | 80 | (none; the browser calls the gateway) |
+| gateway | services/gateway | nginx reverse proxy | 8080 | web, links, redirect, analytics |
+| web | services/web | React app, static files | 8080 | (none; the browser calls the gateway) |
 | links | services/links | FastAPI | 8000 | links-db |
 | redirect | services/redirect | FastAPI | 8000 | redis, links |
 | analytics | services/analytics | FastAPI | 8000 | analytics-db, redis |
@@ -51,7 +51,7 @@ Three rules of the design matter for deployment:
 | cleanup | services/cleanup | Python script, exits when done | none | links, analytics |
 | links-db | (image `postgres:16-alpine`) | PostgreSQL | 5432 | |
 | analytics-db | (image `postgres:16-alpine`) | PostgreSQL | 5432 | |
-| redis | (image `redis:7-alpine`) | Redis | 6379 | |
+| redis | (image `redis:7.4-alpine`) | Redis | 6379 | |
 
 links and analytics create their tables when they start. If their database is not reachable at that moment, they exit with an error.
 
@@ -101,7 +101,7 @@ Every service reads its settings from environment variables. Any `*_PASSWORD` ca
 | Variable | Default in the image | Meaning |
 |---|---|---|
 | `DNS_RESOLVER` | `127.0.0.11` | DNS server nginx uses to find services (Docker's embedded DNS) |
-| `WEB_UPSTREAM` | `web:80` | |
+| `WEB_UPSTREAM` | `web:8080` | |
 | `LINKS_UPSTREAM` | `links:8000` | |
 | `REDIRECT_UPSTREAM` | `redirect:8000` | |
 | `ANALYTICS_UPSTREAM` | `analytics:8000` | |
@@ -136,7 +136,7 @@ Every HTTP response carries an `X-Served-By` header with the service name and th
 `tools/loadgen.py` needs only Python 3. It sends requests to `/r/<code>` for the links that exist and prints which replicas answered:
 
 ```
-python3 tools/loadgen.py --url http://localhost:8080 --seconds 30 --workers 20
+python3 tools/loadgen.py --url http://localhost:20735 --seconds 30 --workers 20
 ```
 
 ## About the Dockerfiles

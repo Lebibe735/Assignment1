@@ -1,0 +1,28 @@
+
+PART C4 – REDIS DATA AFTER RESTART
+Date: 20 December 2026
+
+Command:
+Invoke-RestMethod http://localhost:20735/api/stats/_info | Format-List
+
+Results after Redis restart:
+clicks_stored: 327
+stream_length: 327
+backlog: 0
+database: ok
+redis: ok
+
+Comparison:
+Before Redis restart:
+clicks_stored: 327
+stream_length: 327
+
+After Redis restart:
+clicks_stored: 327
+stream_length: 327
+
+Result: PASS
+
+Conclusion:
+The stored analytics data remained available after restarting Redis.
+AOF persistence successfully preserved the Redis data.
