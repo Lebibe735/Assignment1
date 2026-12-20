@@ -1,0 +1,84 @@
+PART C4 – REDIS STREAM BACKLOG PERSISTENCE
+
+Date: 20 December 2026
+
+**Test objective:**
+
+Verify that pending click events survive a Redis restart when AOF persistence is enabled.
+
+**Step 1 – Stop analytics workers**
+
+Command:
+```powershell
+docker compose stop analytics-worker
+```
+
+**Step 2 – Generate clicks while workers are stopped**
+
+Command:
+```powershell
+python .\tools\loadgen.py --url http://localhost:20735 --seconds 30 --workers 20
+```
+
+Results:
+- Requests: 10,935
+- HTTP 302 responses: 10,935
+- All four redirect replicas served requests.
+
+**Step 3 – Check backlog before Redis restart**
+
+Command:
+```powershell
+Invoke-RestMethod http://localhost:20735/api/stats/_info | Format-List
+```
+
+Results:
+- clicks_stored: 327
+- stream_length: 11,262
+- backlog: 10,935
+
+**Step 4 – Restart Redis**
+
+Command:
+```powershell
+docker compose restart redis
+```
+
+Redis returned to healthy status.
+
+**Step 5 – Check backlog after Redis restart, while workers remained stopped**
+
+Command:
+```powershell
+Invoke-RestMethod http://localhost:20735/api/stats/_info | Format-List
+```
+
+Results:
+- clicks_stored: 327
+- stream_length: 11,262
+- backlog: 10,935
+
+**Step 6 – Restart analytics worker**
+
+Command:
+```powershell
+docker compose start analytics-worker
+```
+
+**Step 7 – Verify backlog recovery**
+
+Command:
+```powershell
+Invoke-RestMethod http://localhost:20735/api/stats/_info | Format-List
+```
+
+Final results:
+- clicks_stored: 11,262
+- stream_length: 11,262
+- backlog: 0
+
+**Result: PASS**
+
+**Conclusion:**
+
+All 10,935 pending click events survived the Redis restart. The Redis Stream retained its data because AOF persistence was enabled. After the analytics worker restarted, all pending events were processed and the backlog returned to zero. No click events were lost during the Redis restart.

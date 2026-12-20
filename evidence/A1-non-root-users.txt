@@ -39,3 +39,17 @@ Result: PASS
 
 Conclusion:
 All seven application images run as non-root users.
+
+OPTIMIZED IMAGES
+
+analytics: uid=10001(app) gid=10001(app)
+analytics-worker: uid=10001(app) gid=10001(app)
+cleanup: uid=10001(app) gid=10001(app)
+gateway: uid=101(nginx) gid=101(nginx)
+links: uid=10001(app) gid=10001(app)
+redirect: uid=10001(app) gid=10001(app)
+web: uid=101(nginx) gid=101(nginx)
+
+RESULT:
+Original images: 7/7 running as root.
+Optimized images: 7/7 running as non-root users.
