@@ -1,0 +1,91 @@
+﻿PART A1 / A3 – IMAGE AND BUILD MEASUREMENTS
+
+All image sizes are calculated from Docker image size in bytes
+using 1024 * 1024 (MiB).
+
+1. IMAGE SIZE COMPARISON
+
+Service             Original MiB    Optimized MiB    Reduction
+analytics           837.07          243.80           70.9%
+analytics-worker    1693.32         191.26           88.7%
+cleanup             1551.15         175.92           88.7%
+gateway             229.87          70.25            69.4%
+links               1649.01         240.48           85.4%
+redirect            1761.50         228.82           87.0%
+web                 1602.21         70.47            95.6%
+
+
+2. FULL NO-CACHE BUILD TIME COMPARISON
+
+Service             Original (s)    Optimized (s)
+analytics           195.1           52.4
+analytics-worker    92.3            25.1
+cleanup             12.5            15.3
+gateway             2.3             2.0
+links               28.3            27.1
+redirect            51.3            23.8
+web                 28.1            22.5
+
+All builds used --no-cache.
+Build times include image export and unpacking.
+
+
+3. INCREMENTAL REBUILD AFTER ONE-LINE CODE CHANGE
+
+Service             Original (s)    Optimized (s)
+analytics           2.97            2.76
+analytics-worker    2.29            2.82
+
+These measurements used Docker's normal build cache.
+The optimized analytics-worker rebuild was slightly slower.
+
+
+4. CONTAINER STOP TIME
+
+Service             Original (s)    Optimized (s)
+gateway             0.75            0.90
+web                 3.59            0.72
+redirect            N/A             1.00
+
+The original redirect container exited immediately because
+/app/start.sh was missing (exit code 255). Therefore, its
+stop time could not be measured reliably.
+
+
+5. PROCESS USER
+
+Original images:
+All 7 services ran as uid=0(root).
+
+Optimized images:
+analytics: uid=10001(app)
+analytics-worker: uid=10001(app)
+cleanup: uid=10001(app)
+gateway: uid=101(nginx)
+links: uid=10001(app)
+redirect: uid=10001(app)
+web: uid=101(nginx)
+
+
+6. SECRET CHECK
+
+Docker image history was checked for obvious hardcoded
+password, secret and token patterns.
+
+No obvious hardcoded secret pattern was detected in
+the history of the 14 original and optimized images.
+
+This was a heuristic history check, not a complete
+filesystem or layer security scan.
+
+
+7. NOTES
+
+- Optimized images were substantially smaller across all
+  seven services.
+- The largest image-size reduction was achieved by web.
+- Full no-cache builds were faster for most services,
+  but cleanup took longer in the optimized version.
+- Incremental rebuild times varied between services.
+- The original redirect container had a startup problem,
+  so its stop-time comparison is unavailable.
