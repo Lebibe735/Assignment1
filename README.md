@@ -142,3 +142,94 @@ python3 tools/loadgen.py --url http://localhost:20735 --seconds 30 --workers 20
 ## About the Dockerfiles
 
 Every service folder contains a Dockerfile that builds a working image. They were written quickly and contain several common mistakes: they are large, slow to rebuild, insecure, or behave badly when stopped. Improving them is part of Home Assignment 1.
+
+
+## Running with Docker Compose
+
+### Requirements
+
+- Git
+- Docker Desktop with Docker Compose support
+- Windows PowerShell (for the provided secret-generation script)
+
+### 1. Clone the repository
+
+```powershell
+git clone https://github.com/Lebibe735/Assignment1.git
+cd Assignment1
+```
+
+### 2. Configure the environment
+
+Create a local `.env` file from the example:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+The example contains the project configuration and personal assignment parameters. Adjust values only if needed.
+
+### 3. Generate database secrets
+
+Run the PowerShell script:
+
+```powershell
+.\secrets\generate-secrets.ps1
+```
+
+This creates two local password files:
+
+- `secrets/links_db_password.txt`
+- `secrets/analytics_db_password.txt`
+
+These files are required by Docker Compose and must not be committed to Git.
+
+### 4. Build and start the application
+
+```powershell
+docker compose up -d --build
+```
+
+Check the status of all services:
+
+```powershell
+docker compose ps
+```
+
+All long-running services should become healthy.
+
+### 5. Open the application
+
+Open the following address in your browser:
+
+http://localhost:20735
+
+The gateway is the only service that publishes a host port.
+
+### 6. View logs
+
+```powershell
+docker compose logs -f
+```
+
+To inspect a specific service:
+
+```powershell
+docker compose logs -f gateway
+```
+
+### 7. Stop the application
+
+```powershell
+docker compose down
+```
+
+Named database volumes are preserved when using this command. Do not use `docker compose down -v` unless you intentionally want to delete the persistent database data.
+
+### 8. Run the cleanup job
+
+The cleanup service uses the maintenance profile:
+
+```powershell
+docker compose --profile maintenance run --rm cleanup
+```
