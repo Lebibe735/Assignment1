@@ -1,24 +1,29 @@
+PART C5 – LINK VERIFICATION AFTER CLEANUP
 
-PART C5 – LINK AFTER CLEANUP
 Date: 20 December 2026
 
+Tested link:
+7brymz
+
+Before cleanup:
+The expired link returned HTTP 410 Gone.
+
+Cleanup command:
+docker compose run --rm cleanup
+
+Cleanup result:
+One expired link was deleted successfully.
+
+After cleanup:
 Command:
 curl.exe -i http://localhost:20735/r/7brymz
 
-HTTP response:
-404 Not Found
+Result:
+HTTP 404 Not Found
 
-Explanation:
-The link 7brymz had previously expired and returned
-HTTP 410 Gone.
-
-The cleanup service subsequently deleted the expired
-link from the links database.
-
-After deletion, requesting the same short link returns
-HTTP 404 Not Found because the record no longer exists.
-
-Result: PASS
+Status: PASS
 
 Conclusion:
-The expired link was successfully removed by the cleanup service.
+Before cleanup, the expired link returned HTTP 410 Gone.
+After the cleanup service deleted the link, the same URL returned
+HTTP 404 Not Found because the link no longer existed in the database.
