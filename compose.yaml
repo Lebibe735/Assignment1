@@ -214,6 +214,8 @@ services:
     depends_on:
       links:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     deploy:
       replicas: ${REDIRECT_REPLICAS}
     healthcheck:

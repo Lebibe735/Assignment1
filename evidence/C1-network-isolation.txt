@@ -34,3 +34,10 @@ Result:
 PASS: redirect can reach redis
 
 Status: PASS - redirect can reach Redis.
+
+Error interpretation:
+
+- DNS resolution failure (`Name or service not known`): Docker DNS cannot resolve the service name. This usually indicates that the services do not share a Docker network.
+- Connection refused: The hostname resolves to an IP address, but no service is accepting connections on the requested port, or the service is not ready.
+
+The failed database connection tests confirmed network isolation. The successful redirect-to-Redis test confirmed that services can communicate with dependencies on their assigned networks.

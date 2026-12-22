@@ -1,33 +1,29 @@
+C4 – REDIS WITHOUT PERSISTENCE
 
-PART C4 – REDIS WITHOUT PERSISTENCE
-Date: 20 December 2026
+A separate temporary Redis 7.4 Alpine container was used.
+The main project Redis container and its data were not modified.
 
-Test configuration:
-A temporary Redis container was started with:
---save ""
---appendonly no
-
-Container:
-redis-no-persistence-test
-
-Verification:
-aof_enabled: 0
-rdb_saves: 0
+Configuration:
+- AOF: disabled (aof_enabled=0)
+- RDB saves: disabled (rdb_saves=0)
+- No persistent volume was mounted.
 
 Test procedure:
-1. Store a test key named persistence_test.
-2. Restart the temporary Redis container.
-3. Attempt to retrieve the key.
-4. Check whether the key exists.
+1. Created a Stream named c4-test-stream.
+2. Created consumer group c4-test-group.
+3. Added 300 events to the Stream.
+4. Verified the Stream before restart:
+   - XLEN = 300
+   - EXISTS = 1
+5. Restarted the temporary Redis container.
+6. Checked the Stream again:
+   - XLEN = 0
+   - EXISTS = 0
 
 Result:
-The test key was no longer available after restart.
-EXISTS returned 0.
-
-Result: PASS
+All 300 unprocessed Stream events were lost after restart.
 
 Conclusion:
-Without persistence, Redis loses the tested data after restart.
-This demonstrates why AOF persistence is enabled in the main
-Snip Redis service, especially because Redis stores queued
-analytics click events.
+Without AOF or RDB persistence, Redis does not preserve
+the Stream data across a container restart. This confirms
+the importance of persistence for reliable event processing.

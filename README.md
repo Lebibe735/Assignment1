@@ -94,7 +94,7 @@ Every service reads its settings from environment variables. Any `*_PASSWORD` ca
 | Variable | Default | Meaning |
 |---|---|---|
 | `LINKS_URL`, `ANALYTICS_URL` | `http://links:8000`, `http://analytics:8000` | services to call |
-| `RETENTION_DAYS` | `30` | raw clicks older than this are deleted; daily totals are kept |
+| `RETENTION_DAYS` | `28` | raw clicks older than this are deleted; daily totals are kept |
 
 ### gateway
 
